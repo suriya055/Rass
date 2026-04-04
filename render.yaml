@@ -1,0 +1,89 @@
+services:
+  # ───────────────────────────────────────────────
+  # Backend (public web service)
+  # ───────────────────────────────────────────────
+  - type: web
+    name: rass-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5009"
+      - key: FRONTEND_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CHROMA_URL
+        sync: false
+      - key: CHROMA_COLLECTION
+        value: college_kb
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_EMBED_MODEL
+        value: gemini-embedding-001
+      - key: META_PHONE_NUMBER_ID
+        sync: false
+      - key: META_ACCESS_TOKEN
+        sync: false
+      - key: META_WEBHOOK_VERIFY_TOKEN
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: META_API_VERSION
+        value: v19.0
+      - key: META_WEBHOOK_PUBLIC_URL
+        sync: false
+    disk:
+      name: rass-uploads
+      mountPath: /var/data/uploads
+      sizeGB: 1
+
+  # ───────────────────────────────────────────────
+  # ChromaDB (private/internal service)
+  # ───────────────────────────────────────────────
+  - type: pserv
+    name: rass-chroma
+    env: docker
+    rootDir: deploy/chroma
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: CHROMA_PATH
+        value: /data/chroma
+      - key: CHROMA_SERVER_CORS_ALLOW_ORIGINS
+        value: "*"
+    disk:
+      name: rass-chroma-data
+      mountPath: /data/chroma
+      sizeGB: 2
+
+  # ───────────────────────────────────────────────
+  # Frontend (static site)
+  # ───────────────────────────────────────────────
+  - type: static_site
+    name: rass-frontend
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_SOCKET_URL
+        sync: false

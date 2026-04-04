@@ -1,0 +1,91 @@
+# 🌐 RASS: Complete Production Hosting Guide
+
+This guide covers the full deployment of the **Real College Administration Support System (RASS)** to a production server (Ubuntu 22.04 LTS).
+
+---
+
+## 🏗️ 1. Server Prerequisites
+We recommend a **DigitalOcean Droplet** or **AWS EC2** (Ubuntu 22.04).
+*   **RAM:** 4GB+
+*   **Storage:** 25GB+ SSD
+*   **Public IP:** Fixed Static IP
+
+### Initial Setup (SSH into your server)
+```bash
+sudo apt update && sudo apt upgrade -y
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt install -y nodejs git nginx python3-pip
+```
+
+---
+
+## 🗄️ 2. Database & Vector Store
+
+### MongoDB (Cloud)
+*   Register at [MongoDB Atlas](https://www.mongodb.com/atlas/database).
+*   Create a Cluster and get your `MONGODB_URI`.
+*   Update your `.env` in production.
+
+### ChromaDB (Local)
+*   Install ChromaDB via pip:
+```bash
+pip install chromadb
+```
+
+---
+
+## 📂 3. Repository Deployment
+1.  **Clone your repo:** `git clone <your-repo-url>`
+2.  **Install Dependencies:**
+    *   Backend: `cd backend && npm install`
+    *   Frontend: `cd frontend && npm install`
+3.  **Build Frontend:**
+    *   `cd frontend && npm run build`
+    *   This creates a `dist/` folder which we will serve via Nginx.
+
+---
+
+## 🛡️ 4. Process Management (PM2)
+PM2 keeps your apps running 24/7 and restarts them if they crash.
+```bash
+sudo npm install -g pm2
+pm2 start src/server.js --name "rass-backend"
+pm2 start "chroma run --path ./chroma_data --port 8000" --name "rass-chromadb"
+pm2 startup
+pm2 save
+```
+
+---
+
+## 🌐 5. Nginx & SSL (HTTPS)
+WhatsApp **requires** HTTPS for webhooks.
+
+### Nginx Configuration
+Create `/etc/nginx/sites-available/rass`:
+```nginx
+server {
+    listen 80;
+    server_name your-college-domain.com;
+
+    location / {
+        root /var/www/rass/frontend/dist;
+        try_files $uri /index.html;
+    }
+
+    location /api/ {
+        proxy_pass http://localhost:5000/;
+    }
+}
+```
+
+### SSL with Certbot
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d your-college-domain.com
+```
+
+---
+
+## 🏁 6. Final Steps
+1.  **WhatsApp Webhook:** Update your Meta App dashboard with `https://your-college-domain.com/api/whatsapp/webhook`.
+2.  **Verify:** Visit your domain. If everything is green, RASS is officially live!

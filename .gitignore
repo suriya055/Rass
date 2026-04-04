@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+
+# Environment files — NEVER commit these
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+.env.*.local
+backend/.env
+backend/.env.local
+backend/.env.development
+backend/.env.production
+backend/.env.test
+backend/.env.*.local
+frontend/.env
+frontend/.env.local
+frontend/.env.development
+frontend/.env.production
+frontend/.env.test
+frontend/.env.*.local
+
+# ChromaDB data
+chroma_data/
+
+# Uploads
+backend/uploads/
+
+# Build output
+frontend/dist/
+frontend/build/
+frontend/.vite/
+
+# Logs
+*.log
+*.out.log
+*.err.log
+npm-debug.log*
+logs/
+
+# Test coverage
+coverage/
+*.lcov
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
