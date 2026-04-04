@@ -1,5 +1,8 @@
 # Dependencies
 node_modules/
+.pnpm-store/
+.yarn/
+.pnp.*
 
 # Environment files — NEVER commit these
 .env
@@ -8,6 +11,7 @@ node_modules/
 .env.production
 .env.test
 .env.*.local
+.envrc
 backend/.env
 backend/.env.local
 backend/.env.development
@@ -23,6 +27,7 @@ frontend/.env.*.local
 
 # ChromaDB data
 chroma_data/
+chroma_data*/
 
 # Uploads
 backend/uploads/
@@ -31,17 +36,24 @@ backend/uploads/
 frontend/dist/
 frontend/build/
 frontend/.vite/
+dist/
+build/
 
 # Logs
 *.log
 *.out.log
 *.err.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 logs/
 
 # Test coverage
 coverage/
 *.lcov
+.pytest_cache/
+*.tsbuildinfo
+.eslintcache
 
 # OS files
 .DS_Store
