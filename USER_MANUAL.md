@@ -72,6 +72,11 @@ If you haven’t configured SMTP yet (so OTP emails can’t be delivered), you c
 
 Then login will succeed with only Staff ID + Password (recommended only for pilot/testing).
 
+If you can’t run the seed script on Render (free plan has no Shell), you can bootstrap an admin once on startup:
+- Backend env: `BOOTSTRAP_SEED=true`
+- Backend env: `BOOTSTRAP_ADMIN_PASSWORD=<strong-password>`
+- (optional) `BOOTSTRAP_ADMIN_EMAIL=<your-email>`
+
 ---
 
 ## 4) Knowledge Base (KB) — Upload docs for AI answers

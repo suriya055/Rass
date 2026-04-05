@@ -77,6 +77,10 @@ const SettingsSchema = new mongoose.Schema(
     /* ── ChromaDB ────────────────────────────────── */
     chromaUrl:        { type: String, default: 'http://localhost:8000' },
     chromaCollection: { type: String, default: 'college_kb' },
+
+    /* ── Bootstrap (one-time) ─────────────────────── */
+    bootstrapCompletedAt: { type: Date },
+    bootstrapCompletedBy: { type: String, default: '' },
   },
   { timestamps: true }
 );

@@ -26,6 +26,7 @@ const campaignRoutes = require('./routes/campaign.routes');
 const diagnosticsRoutes = require('./routes/diagnostics.routes');
 const { recoverStuckCampaigns } = require('./services/campaign.service');
 const { migrateGeminiModels } = require('./services/gemini-migrate.service');
+const { runBootstrapIfEnabled } = require('./services/bootstrap.service');
 
 const app = express();
 const httpServer = http.createServer(app);
@@ -115,6 +116,9 @@ app.use((err, _req, res, _next) => {
 const PORT = process.env.PORT || 5009;
 
 connectDB().then(() => {
+  runBootstrapIfEnabled().catch((e) => {
+    console.error('❌ Bootstrap failed:', e.message || e);
+  });
   recoverStuckCampaigns().catch(() => {});
 
   migrateGeminiModels()

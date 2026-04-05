@@ -153,8 +153,23 @@ Production safety:
 
 ### A7) First-time admin seed (optional)
 If your database is empty:
+
+**If you have Render Shell (paid):**
 1) Render → backend service → **Shell**
 2) Run: `npm run seed`
+
+**If you are on Render Free (no Shell):**
+Use the startup bootstrap once:
+1) Render → backend service → **Environment**
+2) Set:
+   - `BOOTSTRAP_SEED=true`
+   - `BOOTSTRAP_ADMIN_PASSWORD=<choose-a-strong-password>`
+   - (optional) `BOOTSTRAP_ADMIN_EMAIL=<your-email>`
+3) Redeploy backend
+4) Login using:
+   - Staff ID: `ADMIN001` (or `BOOTSTRAP_ADMIN_STAFF_ID` if you set it)
+   - Password: the password you set in `BOOTSTRAP_ADMIN_PASSWORD`
+5) After first successful login, set `BOOTSTRAP_SEED=false` and redeploy (recommended)
 
 ---
 
