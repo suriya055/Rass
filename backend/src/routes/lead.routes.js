@@ -5,13 +5,11 @@ const { authenticate } = require('../middleware/auth.middleware');
 const { requireRole } = require('../middleware/role.middleware');
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
+const { getUploadsDir } = require('../utils/uploads');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../../uploads');
-    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-    cb(null, uploadDir);
+    cb(null, getUploadsDir());
   },
   filename: (req, file, cb) => {
     cb(null, `${Date.now()}-${file.originalname}`);

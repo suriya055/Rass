@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const axios = require('axios');
 const { success, error } = require('../utils/response');
 const { getConfig } = require('../services/config.service');
+const { getUploadsDir } = require('../utils/uploads');
 
 const GEMINI_MODELS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -20,10 +21,9 @@ exports.get = async (_req, res) => {
   try {
     const cfg = await getConfig();
 
-    const uploadsDir = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../../uploads');
+    const uploadsDir = getUploadsDir();
     let uploadsWritable = false;
     try {
-      fs.mkdirSync(uploadsDir, { recursive: true });
       const testFile = path.join(uploadsDir, '.write_test');
       fs.writeFileSync(testFile, 'ok');
       fs.unlinkSync(testFile);

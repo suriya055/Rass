@@ -11,6 +11,7 @@ const fs = require('fs');
 const connectDB = require('./config/db');
 const { setIo } = require('./config/socket');
 const { error } = require('./utils/response');
+const { getUploadsDir } = require('./utils/uploads');
 
 // Routes
 const authRoutes = require('./routes/auth.routes');
@@ -79,8 +80,7 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // Static uploads
-const uploadsDir = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../uploads');
-fs.mkdirSync(uploadsDir, { recursive: true });
+const uploadsDir = getUploadsDir();
 app.use('/uploads', express.static(uploadsDir));
 
 // ─── Routes ───────────────────────────────────────────────────────

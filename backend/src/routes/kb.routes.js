@@ -4,13 +4,11 @@ const path = require('path');
 const router = express.Router();
 const kb = require('../controllers/knowledgeBase.controller');
 const { authenticate } = require('../middleware/auth.middleware');
-const fs = require('fs');
+const { getUploadsDir } = require('../utils/uploads');
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    const uploadDir = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(__dirname, '../../uploads');
-    fs.mkdirSync(uploadDir, { recursive: true });
-    cb(null, uploadDir);
+    cb(null, getUploadsDir());
   },
   filename: (req, file, cb) => {
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
