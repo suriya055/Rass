@@ -102,6 +102,13 @@ WhatsApp (Meta Cloud API):
 After the frontend deploys, copy its URL and set:
 - backend env `FRONTEND_URL=<frontend-url>`
 
+If you see `404 Not Found` for `https://<frontend>/login` (or any other route):
+- Render Static Site must have an SPA rewrite rule:
+  - Render → your static site → **Redirects/Rewrites** → add **Rewrite**
+    - Source: `/*`
+    - Destination: `/index.html`
+    - Status: `200`
+
 ---
 
 ### A5) ChromaDB (Knowledge Base / RAG)
@@ -283,4 +290,3 @@ sudo certbot --nginx -d your-domain.com
   - Gemini API key
   - Meta access token + app secret
 - Keep `JWT_SECRET` long and random.
-
