@@ -67,6 +67,11 @@ Default seeded admin (only if you ran the seed script on a fresh DB):
 - Staff ID: `ADMIN001`
 - Password: `Admin@1234`
 
+If you haven’t configured SMTP yet (so OTP emails can’t be delivered), you can temporarily disable OTP by setting:
+- Backend env: `AUTH_REQUIRE_OTP=false`
+
+Then login will succeed with only Staff ID + Password (recommended only for pilot/testing).
+
 ---
 
 ## 4) Knowledge Base (KB) — Upload docs for AI answers

@@ -21,6 +21,14 @@ export default function Login() {
     setLoading(true);
     try {
       const { data } = await api.post('/auth/login', { staffId, password });
+
+      // If OTP is disabled (pilot mode), backend returns token immediately.
+      if (data?.data?.token) {
+        setAuth(data.data.staff, data.data.token);
+        navigate('/');
+        return;
+      }
+
       setMaskedEmail(data.data.email);
       setStep(2);
     } catch (err) {

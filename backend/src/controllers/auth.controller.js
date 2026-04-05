@@ -18,6 +18,21 @@ exports.login = async (req, res) => {
     const isMatch = await staff.comparePassword(password);
     if (!isMatch) return error(res, 'Invalid credentials. Please try again.', 401);
 
+    // Optional pilot mode: disable OTP and return JWT directly (use only if SMTP isn't configured yet)
+    if (String(process.env.AUTH_REQUIRE_OTP || 'true').toLowerCase() === 'false') {
+      const token = jwt.sign(
+        { id: staff._id, role: staff.role, staffId: staff.staffId },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+      );
+
+      return success(res, {
+        token,
+        staff: staff.toSafeObject(),
+        otpRequired: false,
+      }, 'Login successful.');
+    }
+
     // Generate and save OTP
     const otp = generateOtp();
     staff.otp = otp;
@@ -27,7 +42,10 @@ exports.login = async (req, res) => {
     // Send OTP email
     await sendOtp(staff.email, otp, staff.name);
 
-    return success(res, { email: staff.email.replace(/(.{2}).*(@.*)/, '$1***$2') }, 'OTP sent to your registered email.');
+    return success(res, {
+      email: staff.email.replace(/(.{2}).*(@.*)/, '$1***$2'),
+      otpRequired: true,
+    }, 'OTP sent to your registered email.');
   } catch (err) {
     console.error('Login error:', err);
     return error(res, 'Login failed. Please try again.', 500);
