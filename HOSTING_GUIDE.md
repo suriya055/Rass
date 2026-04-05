@@ -1,152 +1,178 @@
-# RASS Hosting Guide (Production)
+# RASS Hosting Guide (Step-by-step)
 
-This guide shows two supported ways to host RASS in production:
+RASS has 3 parts:
+1) **Backend API + Socket.IO** (Node/Express) — must be public HTTPS for WhatsApp webhooks
+2) **Frontend Admin Dashboard** (React/Vite) — static site
+3) **ChromaDB** (Knowledge Base / RAG vector store) — either Render private service (paid) or your PC (free)
 
-1) **Render (recommended)**: Backend + Frontend + ChromaDB, persistent disks, MongoDB Atlas.
-2) **Self-host (Ubuntu)**: Nginx + SSL + PM2/Docker, MongoDB Atlas, local ChromaDB.
-
-RASS is a WhatsApp bot + admin dashboard. WhatsApp webhooks require **public HTTPS**.
+If you want a single “everything” doc, see `COMPLETE_GUIDE.md`.
 
 ---
 
 ## Option A — Render (recommended)
 
-### A1) Prerequisites
-
-- A GitHub repo containing this project
-- A MongoDB Atlas cluster (connection string)
-- A Gemini API key (AI Studio)
+### A0) What you need (before starting)
+- GitHub repo containing this project
+- MongoDB Atlas connection string (`MONGODB_URI`)
+- Gemini API key (`GEMINI_API_KEY`)
 - Meta WhatsApp Cloud API credentials:
-  - Phone Number ID
-  - Permanent Access Token (System User token recommended)
-  - App Secret (for webhook signature verification)
-  - Your own Webhook Verify Token string
+  - `META_PHONE_NUMBER_ID`
+  - `META_ACCESS_TOKEN` (permanent/system-user token recommended)
+  - `META_APP_SECRET`
+  - your own `META_WEBHOOK_VERIFY_TOKEN` (any random string you choose)
 
-### A2) Deploy using the Render Blueprint
+---
 
-This repo includes `render.yaml` (Blueprint) which creates:
+### A1) MongoDB Atlas (required)
+1) Atlas → create a **Cluster**
+2) Atlas → **Database Access** → create a DB user (username + password)
+3) Atlas → **Network Access** → **Add IP Address**
+   - Fast pilot option: add `0.0.0.0/0` (allow from anywhere)
+4) Copy your connection string and make sure it includes:
+   - the DB user + password
 
-- **Backend** (public web service) from `backend/`
-- **Frontend** (static site) from `frontend/`
-- **ChromaDB** (private service) from `deploy/chroma/` with a persistent disk
+If Render logs show “Could not connect… IP not whitelisted”, it is always step **A1.3**.
 
-Steps:
+---
 
-1) Push the repo to GitHub.
-2) In Render: **New + → Blueprint → Connect repo → Apply**.
-3) Wait for the 3 services to build and deploy.
+### A2) Deploy the backend (Render Web Service)
+You have two ways:
 
-Note (Render build / npm):
-- Render uses strict dependency resolution. The backend is configured to install with `npm ci --legacy-peer-deps` to avoid a known peer-dependency conflict between `chromadb` and `@google/generative-ai`.
+#### A2.1 (Easiest) Blueprint (`render.yaml`)
+1) Render → **New +** → **Blueprint**
+2) Select your repo → **Apply**
+3) Wait for services to build
+4) Go to backend service → **Environment** → fill missing values (next section)
 
-### A3) Configure MongoDB Atlas
+#### A2.2 Manual (if you don’t use Blueprint)
+1) Render → **New +** → **Web Service**
+2) Connect the repo
+3) Set:
+   - **Name**: `rass-backend` (or any unique name)
+   - **Language**: `Node`
+   - **Branch**: `main`
+   - **Root Directory**: `backend`
+   - **Build Command**: `npm ci --legacy-peer-deps`
+   - **Start Command**: `npm start`
+4) Deploy
 
-1) Create a cluster in Atlas.
-2) Create a DB user + allowlist Render outbound IPs (or allow `0.0.0.0/0` for quick pilot).
-3) Copy the Atlas connection string and set it on Render:
-   - Backend env var: `MONGODB_URI`
+---
 
-### A4) Configure backend environment variables (Render → Backend service → Environment)
+### A3) Backend environment variables (Render → `rass-backend` → Environment)
+Set these (minimum):
+- `MONGODB_URI` = your Atlas URI
+- `JWT_SECRET` = long random string
+- `FRONTEND_URL` = your frontend Render URL (set this after deploying frontend)
+- `GEMINI_API_KEY` = your Gemini key
 
-Required:
-
-- `MONGODB_URI` (Atlas)
-- `JWT_SECRET` (long random string)
-- `FRONTEND_URL` (your frontend Render URL)
-- `UPLOADS_DIR=/var/data/uploads` (already set by blueprint)
+Uploads (important on free plan):
+- If you have a paid disk: set `UPLOADS_DIR=/var/data/uploads` and mount a disk there
+- If you do **not** have a disk (free plan): set `UPLOADS_DIR=/tmp/rass-uploads`
+  - uploads will not be persistent on free
 
 ChromaDB:
-
-- `CHROMA_URL` = the **internal/private URL** of the Chroma service (Render private network URL)
-
-Gemini:
-
-- `GEMINI_API_KEY`
+- `CHROMA_URL` =
+  - paid Render private service: internal URL like `http://rass-chroma:8000`
+  - free PC+tunnel: `https://xxxx.trycloudflare.com`
 
 WhatsApp (Meta Cloud API):
-
 - `META_PHONE_NUMBER_ID`
-- `META_ACCESS_TOKEN` (permanent)
-- `META_WEBHOOK_VERIFY_TOKEN` (your chosen verify token)
+- `META_ACCESS_TOKEN`
+- `META_WEBHOOK_VERIFY_TOKEN`
 - `META_APP_SECRET`
-- `META_API_VERSION` (default: `v19.0`)
-- `META_WEBHOOK_PUBLIC_URL` = your backend public base URL (example: `https://rass-backend.onrender.com`)
+- `META_API_VERSION=v19.0`
+- `META_WEBHOOK_PUBLIC_URL=https://<your-backend>.onrender.com`
 
-Notes:
+---
 
-- ChromaDB is **private** in Render; only backend should access it.
-- Uploads are stored on a Render disk (persistent across deploys/restarts).
+### A4) Deploy the frontend (Render Static Site)
+1) Render → **New +** → **Static Site**
+2) Connect the same repo
+3) Set:
+   - **Name**: `rass-frontend` (or any unique name)
+   - **Branch**: `main`
+   - **Root Directory**: `frontend`
+   - **Build Command**: `npm ci && npm run build`
+   - **Publish Directory**: `dist`
+4) Add env vars:
+   - `VITE_API_BASE_URL=https://<your-backend>.onrender.com/api`
+   - `VITE_SOCKET_URL=https://<your-backend>.onrender.com`
+5) Deploy
 
-### A5) Configure frontend environment variables (Render → Frontend service → Environment)
+After the frontend deploys, copy its URL and set:
+- backend env `FRONTEND_URL=<frontend-url>`
 
-Set:
+---
 
-- `VITE_API_BASE_URL=https://<backend-public-domain>/api`
-- `VITE_SOCKET_URL=https://<backend-public-domain>`
+### A5) ChromaDB (Knowledge Base / RAG)
+You have 2 choices:
 
-Example:
+#### A5.1 Best (paid): Render Private Service + Disk
+1) Render → **New +** → **Private Service**
+2) Set:
+   - **Name**: `rass-chroma`
+   - **Language**: `Docker`
+   - **Root Directory**: `deploy/chroma`
+3) Add disk to `rass-chroma`:
+   - **Mount path**: `/data/chroma`
+4) Set env vars on `rass-chroma`:
+   - `CHROMA_PATH=/data/chroma`
+   - `CHROMA_SERVER_CORS_ALLOW_ORIGINS=["*"]`
+5) Set backend `CHROMA_URL=http://rass-chroma:8000`
 
-- `VITE_API_BASE_URL=https://rass-backend.onrender.com/api`
-- `VITE_SOCKET_URL=https://rass-backend.onrender.com`
-
-### A6) First-time seed (admin user)
-
-If your Atlas DB is empty, run the seed once:
-
-1) Render → Backend service → **Shell**
-2) Run:
-   - `npm run seed`
-
-Then login with the seeded credentials (see `USER_MANUAL.md`).
-
-### A7) WhatsApp webhook setup (Meta)
-
-In Meta Developer Console → WhatsApp → Configuration → Webhooks:
-
-- **Callback URL**:
-  - `https://<backend-public-domain>/api/whatsapp/webhook`
-- **Verify Token**:
-  - must match `META_WEBHOOK_VERIFY_TOKEN` (or Settings → WhatsApp API → Webhook Verify Token)
+#### A5.2 Free (works): Your PC + Cloudflare tunnel
+1) On your PC:
+   - start Chroma: `.\scripts\start-chroma-docker.ps1 -Detach`
+   - start tunnel: `.\scripts\start-cloudflared-tunnel.ps1 -Restart`
+2) Read URL:
+   - `Get-Content .\chroma_data\cloudflared-url.txt`
+3) Set backend `CHROMA_URL=https://xxxx.trycloudflare.com`
 
 Important:
+- Your PC must stay ON for KB/RAG to work.
+- Quick tunnel URL can change after restart → update `CHROMA_URL` on Render.
 
-- In production, RASS verifies `X-Hub-Signature-256` using `META_APP_SECRET`.
-- If App Secret is missing in production, webhook POSTs are rejected.
+---
 
-### A8) Post-deploy verification checklist
+### A6) WhatsApp webhook setup (Meta)
+Meta Developer Console → WhatsApp → Configuration → Webhooks:
+- **Callback URL**: `https://<your-backend>.onrender.com/api/whatsapp/webhook`
+- **Verify Token**: must match `META_WEBHOOK_VERIFY_TOKEN` exactly
 
+Production safety:
+- RASS verifies `X-Hub-Signature-256` using `META_APP_SECRET`.
+
+---
+
+### A7) First-time admin seed (optional)
+If your database is empty:
+1) Render → backend service → **Shell**
+2) Run: `npm run seed`
+
+---
+
+### A8) Final verification checklist (must-do)
 Backend:
-
-- `GET https://<backend>/api/health` returns `{ status: "ok" }`
+- `GET https://<your-backend>.onrender.com/api/health` returns `ok`
 
 Dashboard:
-
 - Login
 - Settings → **System Status** shows:
   - Mongo: OK
-  - Uploads: Writable
   - Chroma: OK
   - Gemini: OK (or “Check” if rate-limited)
   - WhatsApp: OK (token valid)
 
 KB/RAG:
-
-- Upload a small `.txt` file into Knowledge Base → status becomes `ready`
-- Bot Test: ask a question that exists in the uploaded doc
+- Upload a `.txt` document → status becomes `ready`
+- Bot Test: ask a question from that doc
 
 ---
 
 ## Option B — Self-host (Ubuntu 22.04)
+This is for a VPS + your own domain. WhatsApp still requires public HTTPS.
 
-This is useful if you want your own VPS. You still need MongoDB Atlas (recommended) or your own MongoDB.
-
-### B1) Server prerequisites
-
-- Ubuntu 22.04 LTS
-- A domain name pointed to your server IP
-
-Install packages:
-
+### B1) Install dependencies
 ```bash
 sudo apt update && sudo apt upgrade -y
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
@@ -154,51 +180,29 @@ sudo apt install -y nodejs git nginx python3-pip
 sudo npm i -g pm2
 ```
 
-### B2) Deploy the repo
-
+### B2) Clone and build
 ```bash
 cd /var/www
 sudo git clone <your-repo-url> rass
 sudo chown -R $USER:$USER /var/www/rass
-```
 
-Backend:
-
-```bash
 cd /var/www/rass/backend
 npm ci
 cp .env.example .env
-```
 
-Frontend:
-
-```bash
 cd /var/www/rass/frontend
 npm ci
 npm run build
 ```
 
-### B3) Start ChromaDB
-
-Option 1 (pip):
-
-```bash
-pip install chromadb
-cd /var/www/rass
-mkdir -p chroma_data
-chroma run --host 0.0.0.0 --port 8000 --path ./chroma_data
-```
-
-Option 2 (Docker, recommended):
-
+### B3) Start ChromaDB (Docker recommended)
 ```bash
 cd /var/www/rass/deploy/chroma
 docker build -t rass-chroma .
 docker run -d --name rass-chroma -p 8000:8000 -v /var/www/rass/chroma_data:/data/chroma rass-chroma
 ```
 
-### B4) Run the backend with PM2
-
+### B4) Start backend with PM2
 ```bash
 cd /var/www/rass/backend
 pm2 start src/server.js --name rass-backend
@@ -206,8 +210,7 @@ pm2 save
 pm2 startup
 ```
 
-### B5) Nginx reverse proxy + WebSocket + SSL
-
+### B5) Nginx + WebSocket + SSL
 Create `/etc/nginx/sites-available/rass`:
 
 ```nginx
@@ -226,7 +229,6 @@ server {
     proxy_pass http://127.0.0.1:5009/;
     proxy_http_version 1.1;
     proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
   }
@@ -241,8 +243,7 @@ server {
 }
 ```
 
-Enable the site:
-
+Enable + reload:
 ```bash
 sudo ln -s /etc/nginx/sites-available/rass /etc/nginx/sites-enabled/rass
 sudo nginx -t
@@ -250,131 +251,36 @@ sudo systemctl reload nginx
 ```
 
 Add SSL:
-
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
 sudo certbot --nginx -d your-domain.com
 ```
 
-### B6) Configure WhatsApp webhook
-
-Use:
-
-- Callback URL: `https://your-domain.com/api/whatsapp/webhook`
-- Verify Token: must match your configured verify token
-
 ---
 
-## Troubleshooting (common)
+## Troubleshooting (fast fixes)
 
-### Render build fails with `npm ERR! ERESOLVE` (chromadb / generative-ai)
+### Render backend says “Could not connect… IP not whitelisted”
+- Atlas → Network Access → add `0.0.0.0/0` (pilot) and redeploy.
 
-Fix:
-- Ensure backend build command is `npm ci --legacy-peer-deps` (Blueprint already sets this), or set Render env var `NPM_CONFIG_LEGACY_PEER_DEPS=true` on the backend service.
+### Render backend says `EACCES mkdir /var/data/uploads`
+- You don’t have a paid disk mounted.
+- Set backend env: `UPLOADS_DIR=/tmp/rass-uploads` and redeploy.
 
-### “Session has expired” (WhatsApp)
+### Render build fails with `npm ERR! ERESOLVE`
+- Set build command to `npm ci --legacy-peer-deps` (backend service).
 
-Your Meta access token is not permanent.
-
-- Generate a **permanent/system-user** token in Meta
-- Update Settings → WhatsApp API → Access Token
-- Settings → System Status → Refresh
-
-### Meta error: “callback URL or verify token couldn’t be validated”
-
-- Confirm backend is reachable publicly with HTTPS
-- Confirm callback path is exactly `/api/whatsapp/webhook`
-- Confirm verify token is exact (case-sensitive)
-
-### KB processing fails (Chroma down)
-
-- Ensure ChromaDB is running and `CHROMA_URL` is correct
-- Retry the document in Knowledge Base
-
-### Gemini 503 “high demand”
-
-- Retry later (spikes are usually temporary)
-- RASS will try fallback flash models automatically
-
----
-
-## Option C — Free Chroma (PC + Cloudflare Tunnel)
-
-If you can’t pay for a Render Private Service, you can still keep KB/RAG working by running ChromaDB on your Windows PC and exposing it to the Render backend via a Cloudflare tunnel.
-
-Tradeoffs:
-- Your PC must stay ON and connected to internet.
-- “Quick tunnels” generate a new URL when restarted; you’ll need to update `CHROMA_URL` on Render after restarts.
-
-### C1) Start Chroma locally (Docker Desktop)
-
-```powershell
-cd C:\Users\udhay\Documents\RASS
-.\scripts\start-chroma-docker.ps1 -Detach
-irm http://127.0.0.1:8000/api/v2/heartbeat
-```
-
-### C2) Start Cloudflare quick tunnel
-
-```powershell
-cloudflared tunnel --url http://127.0.0.1:8000 --edge-ip-version 4
-```
-
-Copy the printed `https://xxxx.trycloudflare.com` URL and set on Render backend:
-- `CHROMA_URL=https://xxxx.trycloudflare.com`
-
-### C3) Auto-start on boot (recommended)
-
-This repo includes an automation script that:
-- waits for internet
-- starts Chroma (detached)
-- starts cloudflared in the background
-- writes the tunnel URL to `chroma_data/cloudflared-url.txt`
-
-Run once to test:
-
-```powershell
-cd C:\Users\udhay\Documents\RASS
-.\scripts\auto-start-chroma-tunnel.ps1
-```
-
-To run automatically at startup (Task Scheduler):
-- Create Task → Trigger: “At startup” (or “At log on”)
-- Action:
-  - Program: `powershell.exe`
-  - Args: `-ExecutionPolicy Bypass -File "C:\Users\udhay\Documents\RASS\scripts\auto-start-chroma-tunnel.ps1"`
-- Run whether user is logged on or not (optional)
-- Start in: `C:\Users\udhay\Documents\RASS`
-
-Even easier (one command install):
-
-```powershell
-cd C:\Users\udhay\Documents\RASS
-.\scripts\install-startup-task.ps1 -Trigger AtLogOn
-```
-
-Check status anytime:
-
-```powershell
-cd C:\Users\udhay\Documents\RASS
-.\scripts\check-local-stack.ps1
-```
-
-If you started cloudflared manually and want the URL saved to a file:
-
-```powershell
-cd C:\Users\udhay\Documents\RASS
-.\scripts\start-cloudflared-tunnel.ps1 -Restart
-Get-Content .\chroma_data\cloudflared-url.txt
-```
+### Meta webhook verify fails
+- Callback URL must be exactly: `/api/whatsapp/webhook`
+- Verify token must match exactly (case-sensitive)
+- Backend must be public HTTPS and healthy (`/api/health`)
 
 ---
 
 ## Security checklist (must-do)
-
 - Never commit `.env` files.
 - Rotate secrets immediately if exposed:
   - Gemini API key
-  - Gmail SMTP app password
   - Meta access token + app secret
 - Keep `JWT_SECRET` long and random.
+
