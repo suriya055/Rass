@@ -6,15 +6,13 @@ services:
     name: rass-backend
     env: node
     rootDir: backend
-    buildCommand: npm ci
+    buildCommand: npm ci --legacy-peer-deps
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "5009"
       - key: FRONTEND_URL
         sync: false
       - key: MONGODB_URI

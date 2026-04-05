@@ -36,6 +36,9 @@ Steps:
 2) In Render: **New + → Blueprint → Connect repo → Apply**.
 3) Wait for the 3 services to build and deploy.
 
+Note (Render build / npm):
+- Render uses strict dependency resolution. The backend is configured to install with `npm ci --legacy-peer-deps` to avoid a known peer-dependency conflict between `chromadb` and `@google/generative-ai`.
+
 ### A3) Configure MongoDB Atlas
 
 1) Create a cluster in Atlas.
@@ -264,6 +267,11 @@ Use:
 
 ## Troubleshooting (common)
 
+### Render build fails with `npm ERR! ERESOLVE` (chromadb / generative-ai)
+
+Fix:
+- Ensure backend build command is `npm ci --legacy-peer-deps` (Blueprint already sets this), or set Render env var `NPM_CONFIG_LEGACY_PEER_DEPS=true` on the backend service.
+
 ### “Session has expired” (WhatsApp)
 
 Your Meta access token is not permanent.
@@ -298,4 +306,3 @@ Your Meta access token is not permanent.
   - Gmail SMTP app password
   - Meta access token + app secret
 - Keep `JWT_SECRET` long and random.
-
