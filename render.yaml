@@ -65,7 +65,7 @@ services:
       - key: CHROMA_PATH
         value: /data/chroma
       - key: CHROMA_SERVER_CORS_ALLOW_ORIGINS
-        value: "*"
+        value: "[\"*\"]"
     disk:
       name: rass-chroma-data
       mountPath: /data/chroma

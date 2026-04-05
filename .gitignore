@@ -48,6 +48,16 @@ yarn-debug.log*
 yarn-error.log*
 logs/
 
+# Local/duplicate docs
+hosting_guide RASS
+
+# Local generated files
+chroma_data/cloudflared-url.txt
+chroma_data/.chroma.env
+chroma_data/cloudflared.out.log
+chroma_data/cloudflared.err.log
+chroma_data/cloudflared.log
+
 # Test coverage
 coverage/
 *.lcov

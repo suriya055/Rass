@@ -64,6 +64,10 @@ See `USER_MANUAL.md` for day-to-day dashboard usage (KB, Bot Test, Chat Monitor,
 
 See `HOSTING_GUIDE.md` for production hosting (Render Blueprint recommended) and WhatsApp webhook setup.
 
+## Complete Guide
+
+See `COMPLETE_GUIDE.md` for the full end-to-end walkthrough (hosting → setup → daily operations).
+
 ## Environment Variables (backend/.env)
 
 | Variable | Description |

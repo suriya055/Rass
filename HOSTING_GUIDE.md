@@ -298,6 +298,78 @@ Your Meta access token is not permanent.
 
 ---
 
+## Option C — Free Chroma (PC + Cloudflare Tunnel)
+
+If you can’t pay for a Render Private Service, you can still keep KB/RAG working by running ChromaDB on your Windows PC and exposing it to the Render backend via a Cloudflare tunnel.
+
+Tradeoffs:
+- Your PC must stay ON and connected to internet.
+- “Quick tunnels” generate a new URL when restarted; you’ll need to update `CHROMA_URL` on Render after restarts.
+
+### C1) Start Chroma locally (Docker Desktop)
+
+```powershell
+cd C:\Users\udhay\Documents\RASS
+.\scripts\start-chroma-docker.ps1 -Detach
+irm http://127.0.0.1:8000/api/v2/heartbeat
+```
+
+### C2) Start Cloudflare quick tunnel
+
+```powershell
+cloudflared tunnel --url http://127.0.0.1:8000 --edge-ip-version 4
+```
+
+Copy the printed `https://xxxx.trycloudflare.com` URL and set on Render backend:
+- `CHROMA_URL=https://xxxx.trycloudflare.com`
+
+### C3) Auto-start on boot (recommended)
+
+This repo includes an automation script that:
+- waits for internet
+- starts Chroma (detached)
+- starts cloudflared in the background
+- writes the tunnel URL to `chroma_data/cloudflared-url.txt`
+
+Run once to test:
+
+```powershell
+cd C:\Users\udhay\Documents\RASS
+.\scripts\auto-start-chroma-tunnel.ps1
+```
+
+To run automatically at startup (Task Scheduler):
+- Create Task → Trigger: “At startup” (or “At log on”)
+- Action:
+  - Program: `powershell.exe`
+  - Args: `-ExecutionPolicy Bypass -File "C:\Users\udhay\Documents\RASS\scripts\auto-start-chroma-tunnel.ps1"`
+- Run whether user is logged on or not (optional)
+- Start in: `C:\Users\udhay\Documents\RASS`
+
+Even easier (one command install):
+
+```powershell
+cd C:\Users\udhay\Documents\RASS
+.\scripts\install-startup-task.ps1 -Trigger AtLogOn
+```
+
+Check status anytime:
+
+```powershell
+cd C:\Users\udhay\Documents\RASS
+.\scripts\check-local-stack.ps1
+```
+
+If you started cloudflared manually and want the URL saved to a file:
+
+```powershell
+cd C:\Users\udhay\Documents\RASS
+.\scripts\start-cloudflared-tunnel.ps1 -Restart
+Get-Content .\chroma_data\cloudflared-url.txt
+```
+
+---
+
 ## Security checklist (must-do)
 
 - Never commit `.env` files.
