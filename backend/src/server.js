@@ -104,6 +104,12 @@ app.get('/api/health', (_req, res) => {
     service: 'RASS Backend',
     env: process.env.NODE_ENV || 'development',
     commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '',
+    auth: {
+      requireOtp: String(process.env.AUTH_REQUIRE_OTP || 'true').toLowerCase() !== 'false',
+    },
+    bootstrap: {
+      seedEnabled: String(process.env.BOOTSTRAP_SEED || 'false').toLowerCase() === 'true',
+    },
   });
 });
 
