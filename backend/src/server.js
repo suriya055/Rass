@@ -98,7 +98,13 @@ app.use('/api/diagnostics', diagnosticsRoutes);
 
 // Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'RASS Backend' });
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    service: 'RASS Backend',
+    env: process.env.NODE_ENV || 'development',
+    commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '',
+  });
 });
 
 // 404 handler

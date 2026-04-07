@@ -45,6 +45,16 @@ services:
         value: v19.0
       - key: META_WEBHOOK_PUBLIC_URL
         sync: false
+      - key: AUTH_REQUIRE_OTP
+        sync: false
+      - key: BOOTSTRAP_SEED
+        sync: false
+      - key: BOOTSTRAP_ADMIN_STAFF_ID
+        sync: false
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
     disk:
       name: rass-uploads
       mountPath: /var/data/uploads
